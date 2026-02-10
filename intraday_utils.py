@@ -72,9 +72,9 @@ def next_candle_open(df: pd.DataFrame, trigger_dt: datetime) -> Optional[Tuple[d
     fut = df[df['Datetime'] > trigger_dt]
     if fut.empty:
         return None
-    idx = fut.index[0]
-    dt_val = df.loc[idx, 'Datetime']
+    r = fut.iloc[0]  # Use iloc for positional indexing
+    dt_val = r['Datetime']
     if hasattr(dt_val, 'to_pydatetime'):
         dt_val = dt_val.to_pydatetime()
-    open_val = float(df.loc[idx, 'Open'])
+    open_val = float(r['Open'])
     return (dt_val, open_val)

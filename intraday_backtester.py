@@ -6,7 +6,7 @@ from intraday_utils import next_candle_open
 def simulate_intraday_backtest(price_df: pd.DataFrame, signals_df: pd.DataFrame, stops: List[float] = [0.10, 0.25, 0.50], targets: List[float] = [0.10, 0.25, 0.50, 1.0], exit_on_end_of_day: bool = True) -> pd.DataFrame:
     """Simula execução intraday para cada sinal em `signals_df`.
     price_df deve conter col `Datetime, Open, High, Low, Close`.
-    signals_df deve conter `trigger_datetime, side` e demais colunas.
+    signals_df deve conter `trigger_datetime, side` e demais colunas (ex: signal_rule).
     Retorna DataFrame com uma linha por trade e colunas summary.
     """
     trades = []
@@ -14,9 +14,12 @@ def simulate_intraday_backtest(price_df: pd.DataFrame, signals_df: pd.DataFrame,
         return pd.DataFrame()
     price_df = price_df.copy()
     price_df = price_df.sort_values('Datetime').reset_index(drop=True)
+    
     for _, s in signals_df.iterrows():
         trigger_dt = s['trigger_datetime']
         side = s['side']
+        signal_rule = s.get('signal_rule', None)  # Preservar signal_rule se existir
+        
         nxt = next_candle_open(price_df, trigger_dt)
         if not nxt:
             continue
@@ -113,7 +116,8 @@ def simulate_intraday_backtest(price_df: pd.DataFrame, signals_df: pd.DataFrame,
             'exit_price': exit_price,
             'pnl_percent': pnl_percent,
             'pnl_value': pnl_percent * entry_price,
-            'reason_exit': reason
+            'reason_exit': reason,
+            'signal_rule': signal_rule
         })
 
     if not trades:
