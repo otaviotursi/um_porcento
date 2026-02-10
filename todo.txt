@@ -1,0 +1,7 @@
+ajustar fundos
+usar esse codigo, ajustar regras de earningtype=rendimento
+ajustar url
+algortimo de prever os dias em media de datacom //salvar em um arquivo tipo dividend events?
+volume pegar da cotação do ultimo dia ou media
+calcular dy com a media dos ultimos trades
+remover fundos com outlier de 15% do valor resultAbsoluteValue mes a mes

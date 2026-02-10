@@ -1,0 +1,1 @@
+# Pacote de previsões de dividendos
