@@ -122,3 +122,47 @@ def signal_peak_hour_vs_open(df: pd.DataFrame, thresholds: List[float] = [0.01, 
                     'trigger_price': res['trigger_price']
                 })
     return pd.DataFrame(signals)
+
+def signal_peak_volume_vs_close(df: pd.DataFrame, thresholds: List[float] = [0.01, 0.02]) -> pd.DataFrame:
+    """Regra 2.7: identifica a vela com maior Volume do dia anterior e compara seu Close com o preço de hoje.
+    Gera sinais quando preço de hoje cruza os níveis percentuais do Close dessa vela.
+    """
+    signals = []
+    df = df.copy()
+    df['date'] = df['Datetime'].dt.date
+    unique_dates = sorted(df['date'].unique())
+    if len(unique_dates) < 2:
+        return pd.DataFrame()
+    
+    for i in range(1, len(unique_dates)):
+        prev_date = unique_dates[i - 1]
+        today = unique_dates[i]
+        
+        # Identifica vela com maior volume no dia anterior
+        prev_day = df[df['date'] == prev_date]
+        if prev_day.empty:
+            continue
+        
+        peak_vol = prev_day.sort_values('Volume', ascending=False).iloc[0]
+        peak_vol_close = float(peak_vol['Close'])
+        
+        # Busca cruzamentos no dia de hoje
+        day_df = df[df['date'] == today]
+        if day_df.empty:
+            continue
+        
+        for t in thresholds:
+            upper = peak_vol_close * (1 + t)
+            lower = peak_vol_close * (1 - t)
+            res = _find_cross_day(day_df, lower, upper)
+            if res:
+                signals.append({
+                    'date': today,
+                    'signal_type': 'peak_volume_vs_close',
+                    'side': res['side'],
+                    'threshold': t,
+                    'trigger_datetime': res['trigger_datetime'],
+                    'trigger_price': res['trigger_price']
+                })
+    
+    return pd.DataFrame(signals)

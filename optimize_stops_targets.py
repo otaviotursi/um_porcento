@@ -6,14 +6,14 @@ import argparse
 import os
 import pandas as pd
 from data_fetcher import fetch_intraday
-from signals import signal_from_open, signal_prev_close_vs_open, signal_peak_hour_vs_open
+from signals import signal_from_open, signal_prev_close_vs_open, signal_peak_hour_vs_open, signal_peak_volume_vs_close
 from intraday_backtester import simulate_intraday_backtest
 import itertools
 
 
 def run_backtest_combo(tickers, start, end, interval, stops, targets):
     """Executa backtest para uma combinação específica de stops e targets.
-    Rastreia qual tipo de sinal (2.1, 2.2, 2.3) gerou cada trade.
+    Rastreia qual tipo de sinal (2.1, 2.2, 2.3, 2.7) gerou cada trade.
     """
     all_trades = []
     for t in tickers:
@@ -34,7 +34,11 @@ def run_backtest_combo(tickers, start, end, interval, stops, targets):
         if not s3.empty:
             s3['signal_rule'] = '2.3_PeakHour'
         
-        signals = pd.concat([s1, s2, s3], ignore_index=True, sort=False)
+        s4 = signal_peak_volume_vs_close(df)
+        if not s4.empty:
+            s4['signal_rule'] = '2.7_PeakVolume'
+        
+        signals = pd.concat([s1, s2, s3, s4], ignore_index=True, sort=False)
         
         if signals.empty:
             continue

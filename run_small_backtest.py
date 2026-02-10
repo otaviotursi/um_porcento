@@ -2,7 +2,7 @@ import argparse
 import os
 import pandas as pd
 from data_fetcher import fetch_intraday
-from signals import signal_from_open, signal_prev_close_vs_open, signal_peak_hour_vs_open
+from signals import signal_from_open, signal_prev_close_vs_open, signal_peak_hour_vs_open, signal_peak_volume_vs_close
 from intraday_backtester import simulate_intraday_backtest
 
 
@@ -18,7 +18,8 @@ def run(tickers, start, end, interval, outdir):
         s1 = signal_from_open(df)
         s2 = signal_prev_close_vs_open(df)
         s3 = signal_peak_hour_vs_open(df)
-        signals = pd.concat([s1, s2, s3], ignore_index=True, sort=False)
+        s4 = signal_peak_volume_vs_close(df)
+        signals = pd.concat([s1, s2, s3, s4], ignore_index=True, sort=False)
         if signals.empty:
             print(f"No signals for {t}")
             continue
