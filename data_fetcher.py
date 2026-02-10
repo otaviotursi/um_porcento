@@ -351,3 +351,48 @@ def get_price_history(ticker, start_day, start_next, end_day, end_next, is_futur
         import traceback
         traceback.print_exc()
         return pd.DataFrame()
+
+
+def fetch_intraday(ticker: str, interval: str, start: str, end: str) -> pd.DataFrame:
+    """
+    Busca dados intraday para `ticker` no intervalo `interval` (ex: '1m','5m','15m','60m')
+    tentando primeiro carregar cache `data_cache/price_{ticker}.{interval}.csv`.
+    Se o arquivo não existir, usa `yfinance.download` como fallback.
+
+    Retorna DataFrame com colunas: Datetime, Open, High, Low, Close, Volume
+    Datas/horários em timezone-naive.
+    """
+    cache_file = f"data_cache/price_{ticker}.{interval}.csv"
+    try:
+        if os.path.exists(cache_file):
+            df = pd.read_csv(cache_file, parse_dates=[0])
+            # assume primeira coluna é Datetime
+            df = df.rename(columns={df.columns[0]: 'Datetime'})
+            df = df[['Datetime', 'Open', 'High', 'Low', 'Close', 'Volume']]
+            df = df.sort_values('Datetime')
+            df['Datetime'] = pd.to_datetime(df['Datetime'])
+            return df.reset_index(drop=True)
+
+        # Fallback: yfinance download (note: historic intraday limits apply)
+        yf_interval = interval
+        start_dt = pd.to_datetime(start)
+        end_dt = pd.to_datetime(end)
+        # yfinance expects strings; use period if range small, otherwise use start/end
+        try:
+            df = yf.download(tickers=ticker, start=start_dt.strftime('%Y-%m-%d'), end=(end_dt + pd.Timedelta(days=1)).strftime('%Y-%m-%d'), interval=yf_interval, progress=False)
+            if df.empty:
+                return pd.DataFrame()
+            df = df.reset_index()
+            if 'Datetime' not in df.columns:
+                # some yfinance versions use 'Datetime' or 'index'
+                df = df.rename(columns={df.columns[0]: 'Datetime'})
+            df = df.rename(columns={df.columns[0]: 'Datetime'})
+            df = df[['Datetime', 'Open', 'High', 'Low', 'Close', 'Volume']]
+            df['Datetime'] = pd.to_datetime(df['Datetime']).dt.tz_localize(None)
+            return df.reset_index(drop=True)
+        except Exception as ex:
+            print(f"[WARN] yfinance intraday fallback falhou para {ticker} {ex}")
+            return pd.DataFrame()
+    except Exception as e:
+        print(f"[ERRO] fetch_intraday falhou para {ticker}: {e}")
+        return pd.DataFrame()
